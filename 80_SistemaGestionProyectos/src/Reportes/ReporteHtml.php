@@ -1,24 +1,36 @@
 <?php
 
+// Habilita tipado estricto.
 declare(strict_types=1);
 
+// Namespace de la carpeta src/Reportes/.
 namespace App\Reportes;
 
+// Importamos Proyecto (para leer la informacion) y Tarea (para comparar constantes de estado).
 use App\Modelos\Proyecto;
 use App\Modelos\Tarea;
 
 /**
- * PILAR: POLIMORFISMO.
- * Implementacion de ReporteInterface para salida en navegador (HTML).
+ * ============================================================================
+ * CLASE ReporteHtml
+ * ============================================================================
+ * PILAR DE POO APLICADO -> POLIMORFISMO:
+ * Implementa ReporteInterface generando un documento HTML completo con estilos
+ * y barra de progreso, pensado para visualizarse en el navegador web.
  */
 class ReporteHtml implements ReporteInterface
 {
+    /**
+     * Construye y devuelve el reporte del proyecto como documento HTML seguro.
+     */
     public function generar(Proyecto $proyecto): string
     {
+        // Bloque 1: Calculamos metricas principales del proyecto.
         $avance = $proyecto->calcularPorcentajeAvance();
         $completadas = $proyecto->contarTareasCompletadas();
         $totalTareas = count($proyecto->getTareas());
 
+        // Bloque 2: Generamos los elementos <li> con cada integrante del equipo.
         $filasEquipo = '';
         foreach ($proyecto->getEquipo() as $integrante) {
             $filasEquipo .= '<li>' . $this->escapar($integrante->obtenerResumen()) . '</li>';
@@ -27,6 +39,7 @@ class ReporteHtml implements ReporteInterface
             $filasEquipo = '<li>Sin integrantes registrados</li>';
         }
 
+        // Bloque 3: Generamos las filas <tr> de la tabla de tareas con badge segun su estado.
         $filasTareas = '';
         foreach ($proyecto->getTareas() as $tarea) {
             $claseEstado = $this->obtenerClaseEstado($tarea->getEstado());
@@ -50,12 +63,14 @@ class ReporteHtml implements ReporteInterface
             $filasTareas = '<tr><td colspan="5">Sin tareas registradas</td></tr>';
         }
 
+        // Bloque 4: Escapamos los textos del proyecto para prevenir inyeccion HTML/XSS.
         $codigo = $this->escapar($proyecto->getCodigo());
         $nombre = $this->escapar($proyecto->getNombre());
         $fecha = $this->escapar($proyecto->getFechaEntrega());
         $horas = $proyecto->getTotalHorasEstimadas();
         $totalEquipo = count($proyecto->getEquipo());
 
+        // Bloque 5: Retornamos la plantilla HTML completa usando sintaxis Heredoc (<<<HTML).
         return <<<HTML
 <!DOCTYPE html>
 <html lang="es">
@@ -119,6 +134,10 @@ class ReporteHtml implements ReporteInterface
 HTML;
     }
 
+    /**
+     * Metodo auxiliar privado: traduce el estado de una tarea a una clase CSS
+     * para mostrar la etiqueta de color correspondiente.
+     */
     private function obtenerClaseEstado(string $estado): string
     {
         if ($estado === Tarea::ESTADO_COMPLETADA) {
@@ -130,9 +149,12 @@ HTML;
         return 'pendiente';
     }
 
+    /**
+     * Metodo auxiliar privado: convierte caracteres especiales (<, >, ", ', &)
+     * en entidades HTML seguras para evitar problemas de renderizado o seguridad.
+     */
     private function escapar(string $texto): string
     {
         return htmlspecialchars($texto, ENT_QUOTES, 'UTF-8');
     }
 }
-
